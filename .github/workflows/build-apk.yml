@@ -1,0 +1,92 @@
+name: Build Persian Spy Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Android APK (جاسوس)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Copy web assets to www/
+        run: npm run copy:web
+
+      - name: Create Android project (if missing)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Configure Android manifest, RTL, colors, and Persian title
+        run: node scripts/configure-android.js
+
+      - name: Generate launcher icons from assets/icon.png
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            echo "Generating Android mipmap launcher icons..."
+            if ! command -v convert >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+            fi
+            RES="android/app/src/main/res"
+            mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi"
+            convert assets/icon.png -resize 48x48 "$RES/mipmap-mdpi/ic_launcher.png"
+            convert assets/icon.png -resize 48x48 "$RES/mipmap-mdpi/ic_launcher_round.png"
+            convert assets/icon.png -resize 108x108 "$RES/mipmap-mdpi/ic_launcher_foreground.png"
+            convert assets/icon.png -resize 72x72 "$RES/mipmap-hdpi/ic_launcher.png"
+            convert assets/icon.png -resize 72x72 "$RES/mipmap-hdpi/ic_launcher_round.png"
+            convert assets/icon.png -resize 162x162 "$RES/mipmap-hdpi/ic_launcher_foreground.png"
+            convert assets/icon.png -resize 96x96 "$RES/mipmap-xhdpi/ic_launcher.png"
+            convert assets/icon.png -resize 96x96 "$RES/mipmap-xhdpi/ic_launcher_round.png"
+            convert assets/icon.png -resize 216x216 "$RES/mipmap-xhdpi/ic_launcher_foreground.png"
+            convert assets/icon.png -resize 144x144 "$RES/mipmap-xxhdpi/ic_launcher.png"
+            convert assets/icon.png -resize 144x144 "$RES/mipmap-xxhdpi/ic_launcher_round.png"
+            convert assets/icon.png -resize 324x324 "$RES/mipmap-xxhdpi/ic_launcher_foreground.png"
+            convert assets/icon.png -resize 192x192 "$RES/mipmap-xxxhdpi/ic_launcher.png"
+            convert assets/icon.png -resize 192x192 "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
+            convert assets/icon.png -resize 432x432 "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png"
+          fi
+
+      - name: Sync Capacitor web bundle and plugins
+        run: npx cap sync android
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK output
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Jasoos-Persian-Spy-v1.0.apk
+          ls -lh Jasoos-Persian-Spy-v1.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jasoos-Persian-Spy-APK
+          path: Jasoos-Persian-Spy-v1.0.apk
+          retention-days: 30

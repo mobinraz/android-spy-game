@@ -1,0 +1,21 @@
+{
+  "name": "jasoos-persian-spy",
+  "version": "1.0.0",
+  "description": "بازی کارتی و معمایی جاسوس با کلمات فارسی — اپلیکیشن اندروید (Capacitor)",
+  "private": true,
+  "scripts": {
+    "copy:web": "node scripts/copy-web.js",
+    "sync": "node scripts/copy-web.js && npx cap sync android",
+    "add:android": "npx cap add android",
+    "open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

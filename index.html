@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d14" />
+  <title>جاسوس — بازی کارتی و معمایی دورهمی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- لایه گرافیکی پس‌زمینه (رادار و ذرات معلق) -->
+  <canvas id="ambience-canvas" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- پوسته اصلی اپلیکیشن -->
+  <div class="app-shell">
+    <!-- نوار بالایی -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-side">
+        <button class="icon-btn" id="btn-back" title="بازگشت" aria-label="بازگشت" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </button>
+        <div class="brand-mini" id="brand-mini" hidden>
+          <span class="brand-dot"></span>
+          <span>جاسوس</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-rules" title="راهنمای بازی" aria-label="راهنمای بازی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4" />
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-settings" title="تنظیمات" aria-label="تنظیمات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-sound" title="صدا" aria-label="قطع و وصل صدا">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="views-container">
+      <!-- ===================== ۱. صفحه اصلی ===================== -->
+      <section class="view active" id="view-home" aria-label="صفحه اصلی">
+        <div class="hero-card">
+          <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            <span>پرونده شماره ۰۴۷ — طبقه‌بندی: فوق محرمانه</span>
+          </div>
+
+          <div class="emblem-wrap" aria-hidden="true">
+            <div class="emblem-ring ring-outer"></div>
+            <div class="emblem-ring ring-mid"></div>
+            <div class="emblem-sweep"></div>
+            <svg class="emblem-svg" viewBox="0 0 120 120" fill="none">
+              <!-- کلاه و سایه جاسوس مینیمال و لوکس -->
+              <circle cx="60" cy="60" r="46" stroke="url(#goldGrad)" stroke-width="1.2" stroke-dasharray="4 5" opacity="0.55" />
+              <path d="M22 57C22 54.5 39 52 60 52C81 52 98 54.5 98 57C98 59.5 81 62 60 62C39 62 22 59.5 22 57Z" fill="url(#goldGrad)" />
+              <path d="M38 54L43 34C44 30.5 48 28.5 52 29.8L60 32.5L68 29.8C72 28.5 76 30.5 77 34L82 54" fill="#131c2b" stroke="url(#goldGrad)" stroke-width="2" />
+              <path d="M40 47H80" stroke="url(#goldGrad)" stroke-width="2.4" opacity="0.85" />
+              <!-- عینک / نگاه هوشمند -->
+              <path d="M36 74C36 69.5 42 67 49 67C54 67 57.5 69.5 58.5 73H61.5C62.5 69.5 66 67 71 67C78 67 84 69.5 84 74C84 79.5 78.5 83.5 71 83.5C65 83.5 61.5 80 60.5 76.5H59.5C58.5 80 55 83.5 49 83.5C41.5 83.5 36 79.5 36 74Z" fill="#0d1420" stroke="url(#goldGrad)" stroke-width="2" />
+              <circle cx="48" cy="75" r="3.2" fill="#ef5364">
+                <animate attributeName="opacity" values="1;0.45;1" dur="2.6s" repeatCount="indefinite" />
+              </circle>
+              <circle cx="72" cy="75" r="3.2" fill="#ef5364">
+                <animate attributeName="opacity" values="1;0.45;1" dur="2.6s" repeatCount="indefinite" />
+              </circle>
+              <defs>
+                <linearGradient id="goldGrad" x1="20" y1="28" x2="100" y2="88" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f7dca0" />
+                  <stop offset="0.5" stop-color="#d4a24c" />
+                  <stop offset="1" stop-color="#9c6f27" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <h1 class="hero-title">جاسوس</h1>
+          <p class="hero-subtitle">بازی معمایی و دورهمی با کلمات فارسی — هوشمندانه بپرسید، شک کنید و جاسوس را لو بدهید!</p>
+
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <span class="stat-val" id="home-pack-count">۹</span>
+              <span class="stat-lbl">دسته کلمات</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-pill">
+              <span class="stat-val" id="home-word-count">۰</span>
+              <span class="stat-lbl">کلمه فارسی</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-pill">
+              <span class="stat-val">۳ تا ۱۲</span>
+              <span class="stat-lbl">بازیکن</span>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="btn-go-setup">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />
+              </svg>
+              <span>شروع بازی جدید</span>
+            </button>
+
+            <div class="hero-subactions">
+              <button class="btn btn-glass" id="btn-go-words">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+                <span>دفترچه کلمات</span>
+              </button>
+              <button class="btn btn-glass" id="btn-home-rules">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4" />
+                  <path d="M12 8h.01" />
+                </svg>
+                <span>آموزش سریع</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ۲. تنظیمات بازی ===================== -->
+      <section class="view" id="view-setup" aria-label="تنظیمات بازی">
+        <div class="section-heading">
+          <h2>آماده‌سازی مأموریت</h2>
+          <p>تعداد نفرات، زمان دور و دسته‌های کلمات را انتخاب کنید</p>
+        </div>
+
+        <div class="setup-grid">
+          <!-- شمارنده‌های اصلی -->
+          <div class="panel">
+            <div class="panel-title-row">
+              <span class="panel-title">تعداد بازیکنان و جاسوس‌ها</span>
+              <span class="chip chip-gold" id="balance-badge">متعادل</span>
+            </div>
+
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <strong>تعداد بازیکنان</strong>
+                <span>بین ۳ تا ۱۲ نفر</span>
+              </div>
+              <div class="stepper">
+                <button class="stepper-btn" id="players-dec" aria-label="کاهش بازیکن">−</button>
+                <span class="stepper-val" id="players-val">۵</span>
+                <button class="stepper-btn" id="players-inc" aria-label="افزایش بازیکن">+</button>
+              </div>
+            </div>
+
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <strong>تعداد جاسوس‌ها</strong>
+                <span id="spy-cap-hint">حداکثر ۲ جاسوس مجاز است</span>
+              </div>
+              <div class="stepper stepper-crimson">
+                <button class="stepper-btn" id="spies-dec" aria-label="کاهش جاسوس">−</button>
+                <span class="stepper-val" id="spies-val">۱</span>
+                <button class="stepper-btn" id="spies-inc" aria-label="افزایش جاسوس">+</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="panel-title-row" style="margin-bottom: 10px;">
+              <span class="panel-title">نام بازیکنان (اختیاری)</span>
+              <button class="text-link" id="btn-reset-names">پیش‌فرض</button>
+            </div>
+            <div class="player-names-grid" id="player-names-grid"></div>
+          </div>
+
+          <!-- زمان و قوانین ویژه -->
+          <div class="panel">
+            <div class="panel-title-row">
+              <span class="panel-title">زمان گفتگو</span>
+              <span class="chip chip-cyan" id="timer-summary-chip">۵ دقیقه</span>
+            </div>
+            <div class="chip-selector" id="timer-chips">
+              <button class="seg-chip" data-minutes="3">۳ دقیقه</button>
+              <button class="seg-chip active" data-minutes="5">۵ دقیقه</button>
+              <button class="seg-chip" data-minutes="7">۷ دقیقه</button>
+              <button class="seg-chip" data-minutes="10">۱۰ دقیقه</button>
+              <button class="seg-chip" data-minutes="0">بدون زمان</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <span class="panel-title" style="display:block; margin-bottom:10px;">حالت‌های بازی</span>
+
+            <label class="toggle-row">
+              <div class="toggle-text">
+                <strong>نمایش دسته‌بندی به جاسوس</strong>
+                <span>برای شروع ساده‌تر، جاسوس نام دسته (مثلاً «مکان‌ها») را می‌بیند</span>
+              </div>
+              <input type="checkbox" id="opt-spy-category" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="toggle-row">
+              <div class="toggle-text">
+                <strong>هم‌دست بودن جاسوس‌ها</strong>
+                <span>وقتی ۲ جاسوس یا بیشتر دارید، نام یکدیگر را می‌بینند</span>
+              </div>
+              <input type="checkbox" id="opt-spy-partners" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="toggle-row">
+              <div class="toggle-text">
+                <strong>حالت «نفوذی» (کلمه نزدیک)</strong>
+                <span>به‌جای کارت جاسوس، یک کلمه دیگر از همان دسته به جاسوس داده می‌شود!</span>
+              </div>
+              <input type="checkbox" id="opt-undercover" />
+              <span class="switch"></span>
+            </label>
+
+            <label class="toggle-row">
+              <div class="toggle-text">
+                <strong>انتخاب تصادفی شروع‌کننده</strong>
+                <span>در ابتدای دور اعلام شود چه کسی سؤال اول را بپرسد</span>
+              </div>
+              <input type="checkbox" id="opt-starter" checked />
+              <span class="switch"></span>
+            </label>
+          </div>
+
+          <!-- دسته‌بندی کلمات -->
+          <div class="panel panel-full">
+            <div class="panel-title-row">
+              <div>
+                <span class="panel-title">دسته‌های کلمات</span>
+                <p class="panel-sub" id="active-words-summary">در حال محاسبه...</p>
+              </div>
+              <div class="inline-actions">
+                <button class="text-link" id="btn-select-all-packs">انتخاب همه</button>
+                <button class="text-link text-link-gold" id="btn-setup-manage-words">+ کلمه دلخواه</button>
+              </div>
+            </div>
+            <div class="packs-grid" id="setup-packs-grid"></div>
+          </div>
+        </div>
+
+        <div class="sticky-cta">
+          <button class="btn btn-primary btn-lg btn-block" id="btn-start-round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+            </svg>
+            <span>توزیع کارت‌ها و شروع مأموریت</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== ۳. نمایش کارت نقش (نوبتی) ===================== -->
+      <section class="view" id="view-reveal" aria-label="نمایش کارت">
+        <div class="reveal-header">
+          <div class="progress-meta">
+            <span class="chip chip-gold" id="reveal-progress-label">نفر ۱ از ۵</span>
+            <span class="reveal-mode-pill" id="reveal-mode-hint">برای دیدن نقش کارت را لمس کنید</span>
+          </div>
+          <div class="progress-dots" id="reveal-dots"></div>
+        </div>
+
+        <div class="pass-banner">
+          <div class="avatar-ring" id="reveal-avatar">۱</div>
+          <div class="pass-text">
+            <span class="pass-label">گوشی را تحویل دهید به</span>
+            <strong id="reveal-player-name">بازیکن ۱</strong>
+          </div>
+        </div>
+
+        <!-- کارت سه‌بعدی -->
+        <div class="card-stage">
+          <div class="role-card" id="role-card" role="button" tabindex="0" aria-label="نمایش نقش محرمانه">
+            <!-- پشت کارت (قفل شده) -->
+            <div class="card-face card-back">
+              <div class="card-guilloche"></div>
+              <div class="classified-stamp">محرمانه</div>
+
+              <div class="hold-ring-wrap">
+                <svg class="hold-ring" viewBox="0 0 120 120">
+                  <circle class="hold-ring-track" cx="60" cy="60" r="52" />
+                  <circle class="hold-ring-progress" id="hold-ring-progress" cx="60" cy="60" r="52" />
+                </svg>
+                <div class="fingerprint-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 11a1 1 0 0 1 1 1v2a4 4 0 0 1-1.5 3.1" />
+                    <path d="M8.2 14.5a4 4 0 0 1 6.8-3.8" />
+                    <path d="M6 12a6 6 0 0 1 11.4-2.5" />
+                    <path d="M18 12v1a8 8 0 0 1-2.5 5.8" />
+                    <path d="M4 11a8 8 0 0 1 13.7-5.6" />
+                    <path d="M8.5 19.5A8 8 0 0 0 14 14" />
+                    <path d="M6 16.5A6 6 0 0 0 9 11" />
+                  </svg>
+                </div>
+              </div>
+
+              <h3 class="card-back-title" id="card-back-title">لمس کنید تا کارت باز شود</h3>
+              <p class="card-back-sub">مطمئن شوید کسی صفحه‌نمایش را نمی‌بیند</p>
+            </div>
+
+            <!-- روی کارت (باز شده) -->
+            <div class="card-face card-front" id="card-front">
+              <div class="card-front-sheen"></div>
+              <div class="card-role-stamp" id="card-role-stamp">شهروند</div>
+
+              <div class="card-role-icon" id="card-role-icon"></div>
+
+              <span class="card-role-eyebrow" id="card-role-eyebrow">نقش محرمانه شما</span>
+              <h3 class="card-secret-word" id="card-secret-word">...</h3>
+
+              <div class="card-meta-badges" id="card-meta-badges"></div>
+
+              <p class="card-tip" id="card-tip"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal-footer">
+          <button class="btn btn-primary btn-lg btn-block" id="btn-next-player" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+            <span id="btn-next-player-label">پنهان کردن و نفر بعدی</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== ۴. مرحله گفتگو و تایمر ===================== -->
+      <section class="view" id="view-discuss" aria-label="گفتگو و بازجویی">
+        <div class="discuss-header-card">
+          <div class="starter-banner" id="starter-banner">
+            <span class="starter-label">نفر شروع‌کننده سؤال:</span>
+            <strong id="starter-name">بازیکن ۱</strong>
+          </div>
+          <div class="discuss-category-row">
+            <span class="chip chip-gold" id="discuss-category-chip">دسته: مکان‌ها</span>
+            <span class="chip chip-crimson" id="discuss-spy-count-chip">۱ جاسوس در جمع</span>
+          </div>
+        </div>
+
+        <!-- تایمر حلقوی -->
+        <div class="timer-stage" id="timer-stage">
+          <svg class="timer-svg" viewBox="0 0 220 220">
+            <circle class="timer-bg-ring" cx="110" cy="110" r="96" />
+            <circle class="timer-fg-ring" id="timer-fg-ring" cx="110" cy="110" r="96" />
+          </svg>
+          <div class="timer-center">
+            <span class="timer-status" id="timer-status">در حال گفتگو</span>
+            <div class="timer-digits" id="timer-digits">۰۵:۰۰</div>
+            <div class="timer-controls">
+              <button class="timer-mini-btn" id="btn-timer-toggle" title="توقف / ادامه">
+                <svg id="icon-timer-pause" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                <svg id="icon-timer-play" viewBox="0 0 24 24" fill="currentColor" hidden>
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </button>
+              <button class="timer-mini-btn" id="btn-timer-add" title="افزودن ۱ دقیقه">+۱ د</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- فهرست بازیکنان برای نشانه‌گذاری مشکوک -->
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">تابلوی مظنونین</span>
+            <span class="panel-sub">روی نام هر بازیکن بزنید تا وضعیت شک تغییر کند</span>
+          </div>
+          <div class="suspects-grid" id="suspects-grid"></div>
+        </div>
+
+        <!-- دکمه‌های اقدام -->
+        <div class="discuss-actions">
+          <button class="btn btn-glass btn-block" id="btn-open-cheatsheet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            <span>لیست کلمات احتمالی (خط‌زدن)</span>
+          </button>
+
+          <div class="discuss-primary-row">
+            <button class="btn btn-danger btn-lg" id="btn-spy-interrupt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="3" />
+                <line x1="12" y1="2" x2="12" y2="5" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+                <line x1="2" y1="12" x2="5" y2="12" />
+                <line x1="19" y1="12" x2="22" y2="12" />
+              </svg>
+              <span>حدس جاسوس</span>
+            </button>
+            <button class="btn btn-primary btn-lg" id="btn-go-vote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              <span>رأی‌گیری</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ۵. رأی‌گیری ===================== -->
+      <section class="view" id="view-vote" aria-label="رأی‌گیری">
+        <div class="section-heading">
+          <h2>زمان رأی‌گیری</h2>
+          <p id="vote-subtitle">بازیکنی که گروه او را جاسوس می‌داند انتخاب کنید</p>
+        </div>
+
+        <div class="vote-mode-tabs">
+          <button class="tab-btn active" data-votemode="group" id="tab-vote-group">رأی گروهی (سریع)</button>
+          <button class="tab-btn" data-votemode="secret" id="tab-vote-secret">صندوق رأی مخفی</button>
+        </div>
+
+        <!-- حالت رأی گروهی -->
+        <div id="vote-group-panel" class="panel">
+          <div class="vote-players-grid" id="vote-group-grid"></div>
+          <div class="divider"></div>
+          <button class="btn btn-primary btn-lg btn-block" id="btn-confirm-group-vote" disabled>
+            تأیید و افشای نقش متهم
+          </button>
+        </div>
+
+        <!-- حالت صندوق مخفی -->
+        <div id="vote-secret-panel" class="panel" hidden>
+          <div class="pass-banner compact">
+            <div class="avatar-ring sm" id="ballot-avatar">۱</div>
+            <div class="pass-text">
+              <span class="pass-label" id="ballot-step-label">رأی‌دهنده ۱ از ۵</span>
+              <strong id="ballot-voter-name">بازیکن ۱</strong>
+            </div>
+          </div>
+          <div class="vote-players-grid" id="vote-secret-grid"></div>
+          <div class="divider"></div>
+          <button class="btn btn-primary btn-lg btn-block" id="btn-cast-ballot" disabled>
+            ثبت رأی مخفی و نفر بعدی
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== ۶. حدس کلمه توسط جاسوس ===================== -->
+      <section class="view" id="view-spy-guess" aria-label="حدس کلمه توسط جاسوس">
+        <div class="spy-guess-hero">
+          <span class="chip chip-crimson" id="spy-guess-badge">فرصت طلایی جاسوس!</span>
+          <h2 id="spy-guess-title">کلمه مخفی را حدس بزنید</h2>
+          <p id="spy-guess-desc">اگر جاسوس بتواند کلمه اصلی را درست انتخاب کند، امتیاز یا پیروزی را از آن خود می‌کند.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title" id="spy-guess-category">دسته: مکان‌ها</span>
+            <button class="text-link" id="btn-skip-spy-guess">انصراف و نتیجه</button>
+          </div>
+          <div class="guess-words-grid" id="spy-guess-grid"></div>
+        </div>
+      </section>
+
+      <!-- ===================== ۷. نتیجه و جدول امتیازات ===================== -->
+      <section class="view" id="view-result" aria-label="نتیجه بازی">
+        <div class="result-banner" id="result-banner">
+          <div class="result-emblem" id="result-emblem"></div>
+          <span class="result-eyebrow" id="result-eyebrow">پایان عملیات</span>
+          <h2 id="result-title">شهروندان پیروز شدند!</h2>
+          <p id="result-desc"></p>
+
+          <div class="secret-reveal-box">
+            <span class="secret-reveal-label">کلمه مخفی این دور</span>
+            <strong id="result-secret-word">...</strong>
+            <span class="secret-reveal-cat" id="result-secret-cat"></span>
+            <span class="secret-decoy-note" id="result-decoy-note" hidden></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">نقش بازیکنان و امتیاز این دور</span>
+          </div>
+          <div class="roles-reveal-list" id="roles-reveal-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">جدول امتیازات کلی</span>
+            <button class="text-link text-link-danger" id="btn-reset-scores">صفر کردن</button>
+          </div>
+          <div class="scoreboard-list" id="scoreboard-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn btn-primary btn-lg btn-block" id="btn-play-again">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            <span>دور بعدی با همین بازیکنان</span>
+          </button>
+          <button class="btn btn-glass btn-block" id="btn-result-setup">تغییر تنظیمات یا دسته‌ها</button>
+        </div>
+      </section>
+
+      <!-- ===================== ۸. مدیریت دفترچه کلمات ===================== -->
+      <section class="view" id="view-words" aria-label="مدیریت کلمات">
+        <div class="section-heading">
+          <h2>دفترچه کلمات فارسی</h2>
+          <p>دسته‌ها را مرور کنید یا کلمات دلخواه خودتان را بسازید</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">افزودن کلمه جدید به دسته «دلخواه»</span>
+            <span class="chip chip-gold" id="custom-count-chip">۰ کلمه</span>
+          </div>
+          <form class="add-word-form" id="add-word-form">
+            <input
+              type="text"
+              class="text-input"
+              id="custom-word-input"
+              placeholder="مثلاً: خانه مادربزرگ، آبشار نیاگارا..."
+              maxlength="40"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary">افزودن</button>
+          </form>
+          <div class="custom-words-wrap" id="custom-words-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title-row">
+            <span class="panel-title">جستجو در همه دسته‌ها</span>
+          </div>
+          <input
+            type="search"
+            class="text-input"
+            id="word-search-input"
+            placeholder="جستجوی کلمه یا نام دسته..."
+            autocomplete="off"
+          />
+          <div class="word-browser-list" id="word-browser-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== مودال: راهنمای بازی ===================== -->
+  <div class="modal-backdrop" id="modal-rules" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-head">
+        <h3 id="rules-title">آموزش بازی جاسوس</h3>
+        <button class="icon-btn sm" data-close-modal="modal-rules" aria-label="بستن">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-step">
+          <span class="rule-num">۱</span>
+          <div>
+            <strong>پخش محرمانه کارت‌ها</strong>
+            <p>گوشی بین بازیکنان می‌چرخد. همه یک <em>کلمه مخفی یکسان</em> می‌بینند، جز <strong>جاسوس</strong> که باید خودش را مخفی کند.</p>
+          </div>
+        </div>
+        <div class="rule-step">
+          <span class="rule-num">۲</span>
+          <div>
+            <strong>پرسش‌های غیرمستقیم</strong>
+            <p>به نوبت از هم سؤال‌های کوتاه و غیرمستقیم بپرسید؛ طوری که هم‌تیمی‌ها بفهمند شما کلمه را می‌دانید اما جاسوس متوجه نشود!</p>
+          </div>
+        </div>
+        <div class="rule-step">
+          <span class="rule-num">۳</span>
+          <div>
+            <strong>رأی‌گیری یا حدس نهایی</strong>
+            <p>قبل از تمام شدن زمان، بازیکنان روی فرد مشکوک رأی می‌دهند. اگر جاسوس شناسایی شود، هنوز یک شانس آخر برای حدس کلمه دارد.</p>
+          </div>
+        </div>
+
+        <div class="scoring-box">
+          <h4>نحوه امتیازدهی</h4>
+          <ul>
+            <li><span>شهروندان (اگر جاسوس را بگیرند)</span><strong>+۲ امتیاز</strong></li>
+            <li><span>جاسوس (فرار از رأی‌گیری / اتمام زمان)</span><strong>+۳ امتیاز</strong></li>
+            <li><span>جاسوس (حدس درست قبل از دستگیری)</span><strong>+۴ امتیاز</strong></li>
+            <li><span>جاسوس (حدس درست در فرصت آخر)</span><strong>+۲ امتیاز</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary btn-block" data-close-modal="modal-rules">متوجه شدم، بزن بریم!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== مودال: تنظیمات ===================== -->
+  <div class="modal-backdrop" id="modal-settings" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h3 id="settings-title">تنظیمات برنامه</h3>
+        <button class="icon-btn sm" data-close-modal="modal-settings" aria-label="بستن">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="toggle-row">
+          <div class="toggle-text">
+            <strong>افکت‌های صوتی و لرزش</strong>
+            <span>صدای ورق زدن کارت، هشدار تایمر و افشای نقش</span>
+          </div>
+          <input type="checkbox" id="pref-sound" checked />
+          <span class="switch"></span>
+        </label>
+
+        <label class="toggle-row">
+          <div class="toggle-text">
+            <strong>نمایش با نگه داشتن انگشت</strong>
+            <span>برای جلوگیری از لو رفتن تصادفی کارت، تا وقتی نگه دارید باز می‌ماند</span>
+          </div>
+          <input type="checkbox" id="pref-hold-reveal" />
+          <span class="switch"></span>
+        </label>
+
+        <label class="toggle-row">
+          <div class="toggle-text">
+            <strong>جلوگیری از تکرار کلمات</strong>
+            <span>کلمات بازی‌شده تا تمام شدن بسته دوباره انتخاب نمی‌شوند</span>
+          </div>
+          <input type="checkbox" id="pref-no-repeat" checked />
+          <span class="switch"></span>
+        </label>
+
+        <div class="divider"></div>
+        <button class="btn btn-danger-outline btn-block" id="btn-clear-all-data">پاک‌سازی همه داده‌های ذخیره‌شده</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== مودال: لیست کلمات احتمالی (Cheat Sheet) ===================== -->
+  <div class="modal-backdrop" id="modal-cheatsheet" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="cheat-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="cheat-title">لیست کلمات احتمالی</h3>
+          <p class="modal-sub" id="cheat-subtitle">روی هر کلمه بزنید تا خط بخورد</p>
+        </div>
+        <button class="icon-btn sm" data-close-modal="modal-cheatsheet" aria-label="بستن">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cheatsheet-grid" id="cheatsheet-grid"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-glass btn-block" id="btn-clear-strikes">پاک کردن خط‌خوردگی‌ها</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- اعلان کوتاه (Toast) -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="words.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

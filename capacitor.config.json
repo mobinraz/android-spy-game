@@ -1,0 +1,17 @@
+{
+  "appId": "ir.jasoos.spygame",
+  "appName": "جاسوس",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#070c12",
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#070c12"
+    }
+  }
+}
